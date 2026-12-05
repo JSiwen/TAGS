@@ -31,6 +31,7 @@ HERE = Path(__file__).resolve().parent
 TOOLS = Path('/autodl-fs/data/eth3d_courtyard/tools/courtyard_commands_20261124')
 PY = '/root/miniconda3/envs/TAGS/bin/python'
 GROUPS = ['3dgs', 'tags_nogeo', 'tags_depth_only', 'tags_depth_dsine_w1']
+EXPECTED_IMAGES = 44
 WEIGHTS = {'depth_anything_v2_vitl.pth': 'a7ea19fa0ed99244e67b624c72b8580b7e9553043245905be58796a608eb9345',
            'dsine.pt': '629472c66ea9ec83bab6ba7c957ad7d983bb9c91063a54ad74ff5b8229cbf22f'}
 
@@ -100,7 +101,7 @@ def prepare():
         raise RuntimeError('Partial/foreign scene exists; inspect it before retry: ' + str(SCENE))
     reader = colmap()
     cams, images, points = reader.read_model(str(RAW / 'dslr_calibration_undistorted'), '.txt')
-    assert len(images) == 44 and all(c.model == 'PINHOLE' for c in cams.values())
+    assert len(images) == EXPECTED_IMAGES and all(c.model == 'PINHOLE' for c in cams.values())
     names = [Path(i.name).name for i in images.values()]
     assert len(set(names)) == len(names)
     (SCENE / 'images_4').mkdir(parents=True)
@@ -123,7 +124,8 @@ def prepare():
     save(marker, dict(count=len(names), train=[n for i, n in enumerate(names) if i % 8],
                       test=names[::8], resize='round(W/4),round(H/4); PIL LANCZOS; JPEG q95 subsampling0',
                       files=files_hashes(outputs), source_files=files_hashes(sources)))
-    print('Prepared 44 cameras; 38 train / 6 test. Original native COLMAP K preserved.')
+    print('Prepared {} cameras; {} train / {} test. Original native COLMAP K preserved.'.format(
+        len(names), len(names) - len(names[::8]), len(names[::8])))
 
 
 def weight(name):
@@ -296,7 +298,7 @@ def audit():
     median = np.median([p['scale'] for p in params.values()])
     rows, paths = [], [SCENE / 'preparation.json', DEPTH / 'depth_params_corrected.json',
                        DEPTH / 'prediction.json', DEPTH / 'calibration_audit.json', SCENE / 'normals_dsine/manifest.json']
-    assert len(images) == 44 and len(params) == 44
+    assert len(images) == EXPECTED_IMAGES and len(params) == EXPECTED_IMAGES
     for im in sorted(images.values(), key=lambda x: x.name):
         stem = Path(im.name).stem
         img = SCENE / 'images_4' / im.name
@@ -319,8 +321,11 @@ def audit():
         rows.append(dict(image=im.name, shape=[height, width], normal_unit_error=error, positive_depth_fraction=positive))
         paths += [img, dp, npy]
     paths += list((SCENE / 'sparse/0').glob('*.bin'))
-    save(OUT / 'audit/input_audit.json', dict(passed=True, rows=rows, train=38, test=6, files=files_hashes(paths)))
-    print('PASS: 44 complete aligned inputs, 38/6 split, finite unit normals, accepted depth scales.')
+    test_count = len(rows[::8])
+    save(OUT / 'audit/input_audit.json', dict(passed=True, rows=rows, train=len(rows)-test_count,
+         test=test_count, files=files_hashes(paths)))
+    print('PASS: {} aligned inputs, {}/{} split, finite unit normals, accepted depth scales.'.format(
+        len(rows), len(rows)-test_count, test_count))
 
 
 def projection():

@@ -44,18 +44,22 @@ def gate():
 
 
 def generate():
+    original_gate()
+    generate_targets(p, TARGET)
+
+
+def generate_targets(p, target):
     import cv2
     import numpy as np
     import torch
     from PIL import Image
     sys.path.insert(0, str(p.CODE))
     from utils.normal_utils import camera_z_to_normals
-    original_gate()
-    if (TARGET / 'manifest.json').exists():
-        p.verify_files(p.load(TARGET / 'manifest.json')['files'])
+    if (target / 'manifest.json').exists():
+        p.verify_files(p.load(target / 'manifest.json')['files'])
         return
-    assert not TARGET.exists(), 'Partial target output exists; inspect it before retry.'
-    TARGET.mkdir(parents=True)
+    assert not target.exists(), 'Partial target output exists; inspect it before retry.'
+    target.mkdir(parents=True)
     cams, images, _ = p.model()
     params = p.load(p.DEPTH / 'depth_params_corrected.json')
     files = [p.DEPTH / 'depth_params_corrected.json', p.CODE / 'utils/normal_utils.py']
@@ -80,11 +84,11 @@ def generate():
                           [0, fy*height/cam.height, cy*height/cam.height-.5], [0, 0, 1]], dtype=torch.float32)
         normal, mask = camera_z_to_normals(z, k, valid.float())
         normal = torch.where(mask.bool(), normal, torch.zeros_like(normal))
-        dest = TARGET / (Path(im.name).stem + '.npy')
+        dest = target / (Path(im.name).stem + '.npy')
         np.save(str(dest), normal.permute(1, 2, 0).numpy())
         rows.append(dict(image=im.name, coverage=float(mask.mean())))
         files.extend([src, dest])
-    p.save(TARGET / 'manifest.json', dict(rows=rows, files=p.files_hashes(files),
+    p.save(target / 'manifest.json', dict(rows=rows, files=p.files_hashes(files),
            source='SfM-calibrated DA-V2 inverse depth -> camera Z -> K backprojection normals',
            invalid='zero vector, handled by existing external-normal loader', scan_used=False))
 
