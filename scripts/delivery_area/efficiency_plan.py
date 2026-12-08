@@ -50,7 +50,8 @@ def select_scene(scene):
         p.SCENE = p.DATA / 'tags_electro'
         p.DEPTH = p.DATA / 'electro_mono_prior'
         p.OUT, p.EXPECTED_IMAGES = CONFIRM, 45
-        return CONFIRM / 'target_normals'
+        # Keep corrected depth-derived normals separate from any pre-fix output.
+        return CONFIRM / 'target_normals_rawvalid_20261208'
     p.OUT = DEV
     return delivery.TARGET
 
