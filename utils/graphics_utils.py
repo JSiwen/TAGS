@@ -48,7 +48,7 @@ def getWorld2View2(R, t, translate=np.array([.0, .0, .0]), scale=1.0):
     Rt = np.linalg.inv(C2W)
     return np.float32(Rt)
 
-def getProjectionMatrix(znear, zfar, fovX, fovY):
+def getProjectionMatrix(znear, zfar, fovX, fovY, intrinsics=None, width=None, height=None):
     tanHalfFovY = math.tan((fovY / 2))
     tanHalfFovX = math.tan((fovX / 2))
 
@@ -61,10 +61,25 @@ def getProjectionMatrix(znear, zfar, fovX, fovY):
 
     z_sign = 1.0
 
-    P[0, 0] = 2.0 * znear / (right - left)
-    P[1, 1] = 2.0 * znear / (top - bottom)
-    P[0, 2] = (right + left) / (right - left)
-    P[1, 2] = (top + bottom) / (top - bottom)
+    if intrinsics is None:
+        P[0, 0] = 2.0 * znear / (right - left)
+        P[1, 1] = 2.0 * znear / (top - bottom)
+        P[0, 2] = (right + left) / (right - left)
+        P[1, 2] = (top + bottom) / (top - bottom)
+    else:
+        if width is None or height is None or width <= 0 or height <= 0:
+            raise ValueError("Positive width and height are required with intrinsics")
+        K = torch.as_tensor(intrinsics, dtype=torch.float32).detach().cpu()
+        if tuple(K.shape) != (3, 3):
+            raise ValueError("intrinsics must have shape [3, 3]")
+        fx, fy = float(K[0, 0]), float(K[1, 1])
+        cx, cy = float(K[0, 2]), float(K[1, 2])
+        if fx <= 0 or fy <= 0:
+            raise ValueError("Intrinsics focal lengths must be positive")
+        P[0, 0] = 2.0 * fx / float(width)
+        P[1, 1] = 2.0 * fy / float(height)
+        P[0, 2] = 2.0 * (cx + 0.5) / float(width) - 1.0
+        P[1, 2] = 2.0 * (cy + 0.5) / float(height) - 1.0
     P[3, 2] = z_sign
     P[2, 2] = z_sign * zfar / (zfar - znear)
     P[2, 3] = -(zfar * znear) / (zfar - znear)
