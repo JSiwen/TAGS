@@ -75,8 +75,11 @@ def generate_targets(p, target):
         width, height = Image.open(str(p.SCENE / 'images_4' / im.name)).size
         assert a.shape == (height, width)
         param = params[Path(im.name).stem]
-        inverse = torch.from_numpy(a.astype(np.float32) / 65535) * param['scale'] + param['offset']
-        valid = torch.isfinite(inverse) & (inverse > 1e-6)
+        raw = torch.from_numpy(a.astype(np.float32) / 65535)
+        inverse = raw * param['scale'] + param['offset']
+        # A positive offset must not promote zero-filled DA-V2 pixels into
+        # depth-derived normal targets.
+        valid = torch.isfinite(raw) & (raw > 0) & torch.isfinite(inverse) & (inverse > 1e-6)
         z = torch.where(valid, inverse.clamp_min(1e-6).reciprocal(), torch.zeros_like(inverse))
         cam = cams[im.camera_id]
         fx, fy, cx, cy = cam.params

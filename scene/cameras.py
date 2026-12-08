@@ -68,21 +68,42 @@ class Camera(nn.Module):
         self.invdepthmap = None
         self.depth_reliable = False
         if invdepthmap is not None:
-            self.depth_mask = torch.ones_like(self.alpha_mask)
-            self.invdepthmap = cv2.resize(invdepthmap, resolution)
-            self.invdepthmap[self.invdepthmap < 0] = 0
+            # Zero/non-finite inverse-depth values are invalid sentinels. Keep
+            # their mask separate from the values so a positive calibration
+            # offset cannot turn invalid pixels into supervision.
+            raw_depth = np.asarray(invdepthmap, dtype=np.float32)
+            if raw_depth.ndim == 3:
+                raw_depth = raw_depth[..., 0]
+            raw_valid = np.isfinite(raw_depth) & (raw_depth > 0)
+            safe_raw_depth = np.where(raw_valid, raw_depth, 0.0).astype(np.float32)
+            self.invdepthmap = cv2.resize(safe_raw_depth, resolution, interpolation=cv2.INTER_LINEAR)
+            self.depth_mask = cv2.resize(
+                raw_valid.astype(np.uint8), resolution, interpolation=cv2.INTER_NEAREST
+            ).astype(bool)
             self.depth_reliable = True
 
             if depth_params is not None:
-                if depth_params["scale"] < 0.2 * depth_params["med_scale"] or depth_params["scale"] > 5 * depth_params["med_scale"]:
+                if (not np.isfinite(depth_params["scale"])
+                        or depth_params["scale"] <= 0
+                        or depth_params["scale"] < 0.2 * depth_params["med_scale"]
+                        or depth_params["scale"] > 5 * depth_params["med_scale"]):
                     self.depth_reliable = False
-                    self.depth_mask *= 0
+                    self.depth_mask[:] = False
                 
                 if depth_params["scale"] > 0:
                     self.invdepthmap = self.invdepthmap * depth_params["scale"] + depth_params["offset"]
 
             if self.invdepthmap.ndim != 2:
                 self.invdepthmap = self.invdepthmap[..., 0]
+            calibrated_valid = (
+                self.depth_mask
+                & np.isfinite(self.invdepthmap)
+                & (self.invdepthmap > 1e-6)
+            )
+            self.invdepthmap = np.where(calibrated_valid, self.invdepthmap, 0.0).astype(np.float32)
+            self.depth_mask = torch.from_numpy(calibrated_valid[None].astype(np.float32)).to(self.data_device)
+            if not self.depth_reliable:
+                self.depth_mask.zero_()
             self.invdepthmap = torch.from_numpy(self.invdepthmap[None]).to(self.data_device)
 
         self.zfar = 100.0

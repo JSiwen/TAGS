@@ -403,8 +403,13 @@ def main():
             'audit': p.audit, 'projection': p.projection}
     if args.stage in prep or args.stage == 'targets':
         require(args.scene == 'electro', 'Preparation only applies to the new scene')
-        p.identity()
         require(not (p.OUT / 'frozen.json').exists(), 'Scene already frozen')
+        # A changed source must pass projection validation before identity()
+        # can accept its new commit/patch fingerprint.
+        if args.stage == 'projection':
+            prep[args.stage]()
+            return
+        p.identity()
         if args.stage == 'targets':
             p.verify_files(p.load(p.OUT / 'audit/input_audit.json')['files'])
             delivery.generate_targets(p, target)

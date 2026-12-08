@@ -199,14 +199,29 @@ def calibrate():
         assert len(xyz) >= 10, im.name
         z = (xyz.dot(im.qvec2rotmat().T) + im.tvec)[:, 2]
         xy = im.xys[keep] * [w / cam.width, h / cam.height] - 0.5
-        valid = (z > 0) & (xy[:, 0] >= 0) & (xy[:, 0] <= w - 1) & (xy[:, 1] >= 0) & (xy[:, 1] <= h - 1)
-        xy = xy[valid].astype(np.float32)
+        projected = ((z > 0) & (xy[:, 0] >= 0) & (xy[:, 0] <= w - 1)
+                     & (xy[:, 1] >= 0) & (xy[:, 1] <= h - 1))
+        xy = xy[projected].astype(np.float32)
+        ref = 1.0 / z[projected]
         sample = cv2.remap(mono, xy[:, 0, None], xy[:, 1, None], cv2.INTER_LINEAR).ravel()
-        ref = 1.0 / z[valid]
-        param = fit_scale(sample, ref)
+        raw_valid = cv2.remap((mono > 0).astype(np.uint8), xy[:, 0, None],
+                              xy[:, 1, None], cv2.INTER_NEAREST).ravel() > 0
+        fit_valid = raw_valid & np.isfinite(sample) & np.isfinite(ref)
+        assert int(fit_valid.sum()) >= 10, (im.name, 'fewer than 10 valid sparse depth samples')
+        param = fit_scale(sample[fit_valid], ref[fit_valid])
         params[Path(im.name).stem] = param
-        rows.append(dict(image=im.name, sparse_samples=len(ref), positive_fraction=float((mono * param['scale'] + param['offset'] > 0).mean()),
-                         sparse_inverse_depth_mae=float(np.abs(sample * param['scale'] + param['offset'] - ref).mean())))
+        calibrated = mono * param['scale'] + param['offset']
+        effective = (mono > 0) & np.isfinite(calibrated) & (calibrated > 1e-6)
+        raw_valid_fraction = float((mono > 0).mean())
+        rows.append(dict(image=im.name, projected_sparse_samples=len(ref),
+                         valid_sparse_samples=int(fit_valid.sum()),
+                         excluded_zero_sparse_samples=int((~raw_valid).sum()),
+                         raw_valid_fraction=raw_valid_fraction,
+                         calibrated_positive_fraction_all=float((calibrated > 1e-6).mean()),
+                         calibrated_positive_fraction_of_raw_valid=(
+                             float(effective.sum() / max(1, (mono > 0).sum()))),
+                         sparse_inverse_depth_mae=float(np.abs(sample[fit_valid] * param['scale'] +
+                                                               param['offset'] - ref[fit_valid]).mean())))
     save(DEPTH / 'depth_params_corrected.json', params)
     save(DEPTH / 'calibration_audit.json', dict(rows=rows, fit='median + mean absolute deviation',
         coordinates='COLMAP x*sx-0.5, y*sy-0.5; sx and sy independent', sparse_error_max=2, min_track=3,
@@ -268,15 +283,37 @@ def normals():
          coordinates='camera xyz; signed; DSINE raw scaled COLMAP K; no flip', torch=torch.__version__))
 
 
-def identity():
-    v = load(OLD / 'audit/projection_validation.json')
-    assert v['pass'] is True
+def source_identity():
+    sources = {}
     for label, repo in [('tags', CODE), ('baseline', ROOT / '3dgs_seeded')]:
         head = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip()
         patch = subprocess.check_output(['git', '-C', str(repo), 'diff', 'HEAD'])
-        assert head == v[label + '_commit'], label + ' commit changed'
-        assert hashlib.sha256(patch).hexdigest() == v[label + '_patch_sha256'], label + ' patch changed'
-    return v
+        sources[label + '_commit'] = head
+        sources[label + '_patch_sha256'] = hashlib.sha256(patch).hexdigest()
+    return sources
+
+
+def source_validation_path(identity):
+    key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:12]
+    return OUT / 'audit' / ('source_projection_' + key + '.json')
+
+
+def identity():
+    current = source_identity()
+    validation = source_validation_path(current)
+    if validation.exists():
+        record = load(validation)
+        assert record.get('passed') is True and record.get('identity') == current
+        verify_files(record['logs'])
+        return current
+
+    # Preserve the original projection evidence as the fallback for an
+    # unchanged checkout. A changed source must pass projection checks first.
+    previous = load(OLD / 'audit/projection_validation.json')
+    assert previous['pass'] is True
+    for key, value in current.items():
+        assert previous[key] == value, key + ' changed; run the projection stage before audit/freeze'
+    return previous
 
 
 def audit():
@@ -316,25 +353,48 @@ def audit():
         p = params[stem]
         assert np.isfinite([p['scale'], p['offset']]).all()
         assert .2 * median <= p['scale'] <= 5 * median, (im.name, 'loader would disable depth')
-        positive = float((depth_arr.astype(np.float32)/65535*p['scale'] + p['offset'] > 0).mean())
-        assert positive > .5, (im.name, 'less than half valid positive inverse depth')
-        rows.append(dict(image=im.name, shape=[height, width], normal_unit_error=error, positive_depth_fraction=positive))
+        mono = depth_arr.astype(np.float32) / 65535.0
+        raw_valid = mono > 0
+        calibrated = mono * p['scale'] + p['offset']
+        effective = raw_valid & np.isfinite(calibrated) & (calibrated > 1e-6)
+        positive_of_raw_valid = float(effective.sum() / max(1, raw_valid.sum()))
+        assert raw_valid.any() and positive_of_raw_valid > .5, (
+            im.name, 'less than half of raw-valid pixels remain positive after calibration')
+        rows.append(dict(image=im.name, shape=[height, width], normal_unit_error=error,
+                         raw_valid_depth_fraction=float(raw_valid.mean()),
+                         calibrated_positive_fraction_all=float((calibrated > 1e-6).mean()),
+                         calibrated_positive_fraction_of_raw_valid=positive_of_raw_valid))
         paths += [img, dp, npy]
     paths += list((SCENE / 'sparse/0').glob('*.bin'))
     test_count = len(rows[::8])
     save(OUT / 'audit/input_audit.json', dict(passed=True, rows=rows, train=len(rows)-test_count,
          test=test_count, files=files_hashes(paths)))
-    print('PASS: {} aligned inputs, {}/{} split, finite unit normals, accepted depth scales.'.format(
+    print('PASS: {} aligned inputs, {}/{} split, finite unit normals, valid-masked depth calibration.'.format(
         len(rows), len(rows)-test_count, test_count))
 
 
 def projection():
-    identity()
+    current = source_identity()
+    validation = source_validation_path(current)
+    if validation.exists():
+        record = load(validation)
+        assert record.get('passed') is True and record.get('identity') == current
+        verify_files(record['logs'])
+        save(OUT / 'audit/delivery_area_projection.json',
+             dict(passed=True, identity=current, validation=str(validation), logs=record['logs']))
+        print('PASS: reused projection checks for unchanged source identity.')
+        return
+    log_paths = []
     for label, repo, python in [('tags', CODE, PY), ('baseline', ROOT / '3dgs_seeded', '/root/miniconda3/envs/gs_env/bin/python')]:
         env = dict(os.environ, PROJ_REPO=str(repo), SCENE_PATH=str(SCENE))
         for script in ['rasterizer_k_projection_smoke.py', 'test_camera_k_flow.py']:
-            run([python, OLD / 'audit' / script], OUT / 'audit' / (label + '_' + script + '.log'), env, str(repo))
-    save(OUT / 'audit/delivery_area_projection.json', dict(passed=True, identity=identity()))
+            log = OUT / 'audit' / (label + '_' + script + '.log')
+            run([python, OLD / 'audit' / script], log, env, str(repo))
+            log_paths.append(log)
+    record = dict(passed=True, identity=current, logs=files_hashes(log_paths))
+    save(validation, record)
+    save(OUT / 'audit/delivery_area_projection.json',
+         dict(passed=True, identity=current, validation=str(validation), logs=record['logs']))
 
 
 def launcher():
