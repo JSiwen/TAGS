@@ -16,6 +16,25 @@ import prepare_lagged_control as lag
 
 
 class BoundaryTests(unittest.TestCase):
+    def test_strict_cross_partitions(self):
+        q = np.linspace(.15, 1., 400).reshape(20, 20)
+        mask = np.ones_like(q, dtype=bool)
+        strict = mask.copy()
+        strict[:8] = False
+        def partition(m, cuts):
+            return {k: (b, t) for k, b, t in nb.regions(q, mask, m, cuts, True)}
+        broad = partition(mask, None)
+        kept = partition(strict, mask)
+        refit = partition(strict, None)
+        for p in (kept, refit):
+            cells = [b for k, (b, _) in p.items() if k.startswith("z_")]
+            self.assertEqual(len(cells), 9)
+            np.testing.assert_array_equal(np.sum(cells, axis=0), strict)
+        self.assertEqual(broad["prior_z_low"][1], kept["prior_z_low"][1])
+        self.assertNotEqual(refit["prior_z_low"][1], kept["prior_z_low"][1])
+        with self.assertRaises(ValueError):
+            partition(mask, strict)
+
     def test_scale_offset(self):
         q = np.tile(np.linspace(0.5, 1, 20), (20, 1))
         valid = np.ones_like(q, dtype=bool)
@@ -42,7 +61,7 @@ class BoundaryTests(unittest.TestCase):
             for i in range(3):
                 name = f"v{i}.JPG"
                 v = root / (name + ".npz")
-                np.savez(v, ref=n, mask=np.ones((16, 16), bool))
+                np.savez(v, ref=n, mask=np.ones((16, 16), bool), strict=np.eye(16, dtype=bool))
                 rows.append(dict(view=name, shape_hw=[16, 16], mask_pixels=256,
                                  K=[10, 10, 8, 8], sha256=nb.digest(v)))
                 np.save(root / "fixed" / f"v{i}.npy", n)
@@ -74,6 +93,14 @@ class BoundaryTests(unittest.TestCase):
             self.assertEqual(row["joint"]["pixels"], 246)
             self.assertEqual(row["sfm_samples"], 15)
             self.assertEqual(row["sensitivity"]["against_scan"]["offset_plus"]["deg"], 0)
+            args.stratify = True
+            for r in rows:
+                r["strict_pixels"] = 16
+            args.manifest.write_text(json.dumps(dict(views=rows)))
+            row = nb.evaluate(args)["views"][0]
+            self.assertEqual(row["strict_fixed"]["prior_support"]["pixels"], 12)
+            self.assertEqual(row["strict_refit"]["z_mid_grad_mid"]["pixels"], 12)
+            self.assertEqual(row["strict_refit"]["z_low_grad_low"]["pixels"], 0)
             v.write_bytes(b"changed")
             with self.assertRaises(ValueError):
                 nb.evaluate(args)

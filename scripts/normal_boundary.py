@@ -91,22 +91,32 @@ def diagnostic(q, valid, scan, fixed, mask, K):
                 against_scan=summarize(variants, common))
 
 
-def regions(q, valid, mask):
+def regions(q, valid, mask, cut_mask=None, cross=False):
     """Separate splits. Near/far and gradient labels come from the monocular prior."""
     base = mask & stencil(valid)
     require(base.any(), "No valid depth neighborhoods")
+    fit = base if cut_mask is None else cut_mask & stencil(valid)
+    require(not (base & ~fit).any(), "Cut domain must contain the scoring domain")
     z = 1 / np.where(valid, q, 1.)
     dz = np.log(z)
     gy, gx = np.gradient(dz)
     grad = np.hypot(gy, gx)
     yield "prior_support", base, {}
+    parts = {}
     for key, values in (("log_depth_gradient", grad), ("prior_z", z)):
-        lo, hi = np.quantile(values[base], [1/3, 2/3])
+        lo, hi = np.quantile(values[fit], [1/3, 2/3])
         cuts = dict(lo=float(lo), hi=float(hi))
+        parts[key] = {}
         # With ties an outer group may be empty. Keep that fact in the result.
         for suffix, sel in [("low", values < lo), ("mid", (values >= lo) & (values <= hi)),
                             ("high", values > hi)]:
-            yield key + "_" + suffix, base & sel, cuts
+            chosen = base & sel
+            parts[key][suffix] = chosen
+            yield key + "_" + suffix, chosen, cuts
+    if cross:
+        for level, depth_mask in parts["prior_z"].items():
+            for slope, grad_mask in parts["log_depth_gradient"].items():
+                yield "z_" + level + "_grad_" + slope, depth_mask & grad_mask, {}
 
 
 def outputs(pred_dir, view, scan, hashes, models, inputs):
@@ -131,6 +141,8 @@ def outputs(pred_dir, view, scan, hashes, models, inputs):
 
 def evaluate(args):
     hashes = {}
+    stratify = getattr(args, "stratify", False)
+    require(not stratify or args.prior is not None, "Stratification needs --prior")
 
     def read(p):
         hashes[str(p)] = digest(p)
@@ -165,6 +177,11 @@ def evaluate(args):
         with np.load(path, allow_pickle=False) as z:
             scan, ok = unit(z["ref"], shape)
             mask = z["mask"].astype(bool)
+            if stratify:
+                strict = z["strict"]
+                require(strict.shape == shape and strict.dtype == np.bool_, view)
+                require(strict.sum() == r["strict_pixels"] and not (strict & ~mask).any(),
+                        "Invalid strict scan subset: " + view)
         require(mask.shape == shape and mask.sum() == r["mask_pixels"] and ok[mask].all(), view)
         row = dict(view=view, shape_hw=shape, scan_pixels=int(mask.sum()))
         maps = {}
@@ -199,8 +216,15 @@ def evaluate(args):
             q = a.astype(np.float32) / 65535 * par["scale"] + par["offset"]
             require(np.isfinite(q).all() and par["scale"] > 0, stem)
             valid = (a > 0) & (q > 1e-6)
-            row["regions"] = {k: dict(cuts=cuts, **summarize(maps, selected))
-                              for k, selected, cuts in regions(q, valid, common)}
+            def scores(domain, cuts_from=None):
+                bins = regions(q, valid, domain, cut_mask=cuts_from, cross=stratify)
+                return {k: dict(cuts=cuts, **summarize(maps, selected))
+                        for k, selected, cuts in bins}
+
+            row["regions"] = scores(common)
+            if stratify:
+                row["strict_fixed"] = scores(common & strict, common)
+                row["strict_refit"] = scores(common & strict)
             row["sensitivity"] = diagnostic(q, valid, scan, fixed, support, r["K"])
             row["sfm_fit_mae"] = fit.get(view, {}).get("sparse_inverse_depth_mae")
             row["sfm_samples"] = fit.get(view, {}).get("valid_sparse_samples", fit.get(view, {}).get("sparse_samples"))
@@ -227,6 +251,8 @@ def evaluate(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--stratify", action="store_true",
+                        help="Add depth by gradient cells and strict scan sensitivity")
     for name in ("manifest", "scan", "fixed", "dsine", "out", "prior", "predictions", "pred-manifest"):
         parser.add_argument("--" + name, type=Path, required=name not in ("prior", "predictions", "pred-manifest"))
     args = parser.parse_args()

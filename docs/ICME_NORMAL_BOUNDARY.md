@@ -17,6 +17,21 @@ python scripts/normal_boundary.py --manifest "$SCAN/reference_manifest.json" \
 - 同时指定 --predictions 和 --pred-manifest 可比较九个模型。清单有 models（目录）、views（顺序匹配）与 predictions（path、sha256）。路径按 predictions/模型目录名/图名.npz 组织，内含 normals（3×H×W）和 z。输出 targets 仅取扫描及两套目标的交集，rendered_only 取扫描与九个预测的交集，joint 要求以上全部有效。regions 在当前共同域上再取有效深度。统计以视角等权，不能把像素数当样本量。
 - 每次使用新输出名。对照两次运行的 inputs_sha256。目标残差与 SfM 拟合内误差的 Pearson 相关只供探索，五张图不足以说明因果。
 
+## 严格扫描域和交叉分组
+
+M7a 和 M6a 使用带有额外布尔数组 strict 的扫描 NPZ，清单的每个视角须有 strict_pixels 和新文件摘要。strict 必须是原 mask 的子集。原扫描点、可见性和法线方向保持一致。收紧局部平面筛选时，5×5 窗口至少有 16 个采样，拟合 RMS 不超过 0.0015 + 0.00025 Z 米，最小与次小特征值之比不超过 0.05，Z 是相机深度（米）。不具备拟合统计量的旧 NPZ 需从原始扫描重建，不能只从法线值推断通过与否。
+
+设 PRED 为含 predictions 子目录与 prediction_manifest.json 的目录，其他变量同上。
+
+~~~bash
+python scripts/normal_boundary.py --manifest "$SCAN/reference_manifest.json" \
+  --scan "$SCAN" --fixed "$FIXED" --dsine "$DSINE" --prior "$PRIOR" \
+  --predictions "$PRED/predictions" --pred-manifest "$PRED/prediction_manifest.json" \
+  --stratify --out "$SAVE/stratified.json"
+~~~
+
+regions 使用原域三分位，strict_fixed 只收紧支持域并冻结切点，strict_refit 在严格域重取切点。三套结果都提供九个 z_LEVEL_grad_LEVEL 单元，LEVEL 为 low、mid 或 high。每个单元取同一视角两种边际分组的交集。并列切点归中组，空单元仅输出 pixels=0。九格之和应等于 prior_support，严格域两种分组的总体误差应相同。逐图等权后按同种子相减，报告种子间样本标准差。真实训练掩膜需另查训练日志。
+
 ## 隔离的更新目标对照
 
 需已创建独立实验的 clean_code（含禁用测试评估的 train_optimized.py、experiments、protocol.json 和 base.patch）。LAG 指向新建的独立运行根目录。此操作只复制、检查并修改目标副本，保留完整前后摘要。
