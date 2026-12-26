@@ -128,19 +128,30 @@ def prepare(m, s, src, base, expected):
         )
         (inp / "depths").symlink_to(prior)
         for n in names:
-            with (
-                Image.open(prior / (P(n).stem + ".png")) as im,
-                Image.open(src / "images_4" / n) as rgb,
-            ):
+            with Image.open(prior / (P(n).stem + ".png")) as im:
+                rgb = Image.open(src / "images_4" / n)
                 check(
                     im.size == rgb.size
                     and im.mode in ("I", "I;16")
                     and np.asarray(im).max() > 255,
                     n,
                 )
+                rgb.close()
+        scale_dir = base / "scale_code"
+        scale_dir.mkdir()
+        for filename in ["make_depth_scale.py", "read_write_model.py"]:
+            shutil.copyfile(G / "utils" / filename, scale_dir / filename)
+        scale_script = scale_dir / "make_depth_scale.py"
+        source = scale_script.read_text()
+        old = 'borderMode=cv2.BORDER_REPLICATE)[..., 0]'
+        check(source.count(old) == 1, "Unexpected depth calibration source")
+        source = source.replace(old, 'borderMode=cv2.BORDER_REPLICATE).reshape(-1)')
+        compile(source, str(scale_script), "exec")
+        scale_script.write_text(source)
+        save(base / "scale_code.json", {str(p): sha(p) for p in scale_dir.glob("*.py")})
         launch(
-            [GP, "utils/make_depth_scale.py", "--base_dir", inp, "--depths_dir", prior],
-            G,
+            [GP, scale_script, "--base_dir", inp, "--depths_dir", prior],
+            scale_dir,
             base / "scale.log",
         )
         params = read(inp / "sparse/0/depth_params.json")
@@ -358,7 +369,7 @@ def main():
         return
     os.environ["PYTHONPATH"] = str(code)
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
-    for manifest in ["inputs", "code"]:
+    for manifest in (["inputs", "code", "scale_code"] if m == "gs" else ["inputs", "code"]):
         for path, h in read(base / (manifest + ".json")).items():
             check(sha(P(path)) == h, path)
     if act in ("probe", "train"):

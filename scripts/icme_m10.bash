@@ -33,6 +33,7 @@ icme10_freeze() (
    for i in 0 1 2; do icme10 preview "$1" "$s" "$i"; done
  done > commands.txt
  sha256sum {delivery,playground,courtyard}/{code,inputs,split}.json delivery/probe/{activity,pass}.json commands.txt "$KIT/SHA256SUMS" >freeze.sha256
+ if [[ "$1" == gs ]]; then sha256sum {delivery,playground,courtyard}/scale_code.json >>freeze.sha256; fi
  cat commands.txt
 )
 icme10_reviewed() (
