@@ -120,7 +120,7 @@ def convert(ck, tf, src, repo, out, degree, scene, plan, dn_input):
     sparse = dn_input / "sparse_4_xyfixed/0"
     b = poses(sparse)
     check(
-        len(a) == (45 if scene == "electro" else 38)
+        len(a) == {"delivery": 44, "electro": 45}.get(scene, 38)
         and a.keys() == b.keys()
         and all(np.allclose(a[k], b[k], rtol=0, atol=1e-6) for k in a),
         "COLMAP pose mismatch",

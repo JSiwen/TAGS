@@ -44,7 +44,10 @@ def main(run):
             Path("/autodl-fs/data/icme_dn_inputs") / (run.name[:-1] + "_xyfix"),
         )
     )
-    for key in ["images_4", "sparse_4_xyfixed", "mono_depth", "normals_from_pretrain"]:
+    inputs = ["images_4", "sparse_4_xyfixed", "mono_depth", "normals_from_pretrain"]
+    if conv.get("confidence_masks"):
+        inputs.append("depth_normals_mask")
+    for key in inputs:
         if not (src / key).is_dir() or not any((src / key).iterdir()):
             raise FileNotFoundError(src / key)
         (data / key).symlink_to(src / key, target_is_directory=True)
