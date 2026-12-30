@@ -1,0 +1,20 @@
+{
+  "1.0": {
+    "max_depth_error": 0.0,
+    "valid_pixels": 2217
+  },
+  "2.0": {
+    "max_depth_error": 0.0,
+    "valid_pixels": 561
+  },
+  "4.0": {
+    "max_depth_error": 0.0,
+    "valid_pixels": 145
+  },
+  "occlusion": {
+    "alpha": 0.8999999761581421,
+    "weighted_inverse": 0.42500001192092896,
+    "depth": 2.1176469326019287
+  },
+  "low_opacity": "PASS"
+}
