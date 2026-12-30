@@ -1,0 +1,15 @@
+{
+  "PGSR/scene/cameras.py": "3d41d088441b5d69dda1e3e2960540dd88794f95483191a3cdcbe77249b944b0",
+  "PGSR/scene/dataset_readers.py": "42379f37853dcec8eefb25ece0ec25a358d2b796881a1c102a52b4341a8241c2",
+  "PGSR/utils/camera_utils.py": "ab988c019e108cbeb0a052a40b2da2c92fb980ad16dc37801ffce5aca2ec9ce0",
+  "PGSR/gaussian_renderer/__init__.py": "a484c4aa2747ebcc131e24863f4fe3ce5e2dd5dd403b41c3213233132286c33a",
+  "PGSR/scene/gaussian_model.py": "d81b74639f0cfcabd89762aa9fb4528cfb7abb1b6b500882fb3b3dff432b93a6",
+  "PGSR/utils/icme_quaternion.py": "25e73d0525776c0bfbe2e851118ac154b7731f8064bb8c74765de0d234192b70",
+  "PGSR/icme_pilot.py": "e85b073d82fa43adace11b63c569bc1fb26b7c788794149ee29a39b530775bd8",
+  "PGSR/icme_evaluate.py": "1633a3ff06c071f83f2efd68616af2f8a359f343c85afacdf499a0fa1771a51c",
+  "PGSR/icme_check_scenes.py": "cd27a738b5b1ba40913c55a8f3ec50d39636da261761cb7c22937617b096b17c",
+  "PGSR/icme_export_test.py": "4f448b7c2317383cebf1d1350e3eb16ac482aa9ddd595ffd52ec0cf7a40421bd",
+  "pgsr_prepare/config.json": "91f0d4f5dac5fd9f5b4902a4ab99ab86b79ecfcffb182736b7a8d4ebc9e27f9e",
+  "audit/acceptance.json": "d231ba46ce53689436aec934f154abb9f5754a48f504b444e2e6b4d4ad079fe8",
+  "pilot_evaluation/surface_samples.ply": "84abe845835e4e25f81c77add39e77556405c49a4101c933be3dde1aedb24b04"
+}
