@@ -1,0 +1,10 @@
+{
+  "upstream": "https://github.com/zju3dv/PGSR.git",
+  "commit": "de24f1a38b350387e8d8fe381b2cd70c1ae946e7",
+  "seeds": [0, 1, 2],
+  "iterations": 30000,
+  "pilot_iterations_provisional": 7052,
+  "scenes": {"delivery": [38, 6], "playground": [33, 5], "courtyard": [33, 5]},
+  "geometry": {"stride": 2, "max_side": 1600, "alpha_min": 0.5, "voxel_m": 0.01, "tolerances_m": [0.01, 0.02, 0.05, 0.1, 0.2, 0.5]},
+  "status": "source_baseline_only"
+}
