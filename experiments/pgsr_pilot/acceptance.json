@@ -1,0 +1,373 @@
+{
+  "status": "pilot_evaluation_passed",
+  "formal_training_authorized": false,
+  "iteration": 7052,
+  "seed": 0,
+  "scene": "delivery",
+  "geometry": {
+    "iteration": 7052,
+    "model_sha256": "9a87122101f16338e1ac2afea0a276c841f62a1dc7b9dc2b341b3392f0ed5b84",
+    "views": [
+      {
+        "name": "DSC_0676",
+        "projection_error_px": 6.103515625e-05,
+        "points": 424669,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0677",
+        "projection_error_px": 6.103515625e-05,
+        "points": 422541,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0678",
+        "projection_error_px": 6.103515625e-05,
+        "points": 421701,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0679",
+        "projection_error_px": 6.103515625e-05,
+        "points": 421636,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0680",
+        "projection_error_px": 6.103515625e-05,
+        "points": 423315,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0681",
+        "projection_error_px": 6.103515625e-05,
+        "points": 424906,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0682",
+        "projection_error_px": 6.103515625e-05,
+        "points": 426056,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0684",
+        "projection_error_px": 6.103515625e-05,
+        "points": 425719,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0685",
+        "projection_error_px": 6.103515625e-05,
+        "points": 425165,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0686",
+        "projection_error_px": 6.103515625e-05,
+        "points": 422149,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0687",
+        "projection_error_px": 6.103515625e-05,
+        "points": 424795,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0688",
+        "projection_error_px": 6.103515625e-05,
+        "points": 425082,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0689",
+        "projection_error_px": 6.103515625e-05,
+        "points": 425262,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0690",
+        "projection_error_px": 6.103515625e-05,
+        "points": 425540,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0692",
+        "projection_error_px": 6.103515625e-05,
+        "points": 425234,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0693",
+        "projection_error_px": 6.103515625e-05,
+        "points": 424439,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0694",
+        "projection_error_px": 6.103515625e-05,
+        "points": 426252,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0695",
+        "projection_error_px": 6.103515625e-05,
+        "points": 425932,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0696",
+        "projection_error_px": 6.103515625e-05,
+        "points": 425903,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0697",
+        "projection_error_px": 6.103515625e-05,
+        "points": 424930,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0698",
+        "projection_error_px": 6.103515625e-05,
+        "points": 425311,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0700",
+        "projection_error_px": 6.103515625e-05,
+        "points": 424391,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0701",
+        "projection_error_px": 6.103515625e-05,
+        "points": 423329,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0702",
+        "projection_error_px": 6.103515625e-05,
+        "points": 422629,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0703",
+        "projection_error_px": 6.103515625e-05,
+        "points": 423418,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0704",
+        "projection_error_px": 6.103515625e-05,
+        "points": 422619,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0705",
+        "projection_error_px": 6.103515625e-05,
+        "points": 422854,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0706",
+        "projection_error_px": 6.103515625e-05,
+        "points": 426188,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0708",
+        "projection_error_px": 6.103515625e-05,
+        "points": 423999,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0709",
+        "projection_error_px": 6.103515625e-05,
+        "points": 417033,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0710",
+        "projection_error_px": 6.103515625e-05,
+        "points": 422469,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0711",
+        "projection_error_px": 6.103515625e-05,
+        "points": 385675,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0712",
+        "projection_error_px": 6.103515625e-05,
+        "points": 423368,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0713",
+        "projection_error_px": 6.103515625e-05,
+        "points": 424707,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0714",
+        "projection_error_px": 6.103515625e-05,
+        "points": 423623,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0716",
+        "projection_error_px": 6.103515625e-05,
+        "points": 422794,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0717",
+        "projection_error_px": 6.103515625e-05,
+        "points": 421339,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0718",
+        "projection_error_px": 6.103515625e-05,
+        "points": 418199,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0675",
+        "projection_error_px": 6.103515625e-05,
+        "points": 419507,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0683",
+        "projection_error_px": 6.103515625e-05,
+        "points": 425854,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0691",
+        "projection_error_px": 6.103515625e-05,
+        "points": 425449,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0699",
+        "projection_error_px": 6.103515625e-05,
+        "points": 424068,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0707",
+        "projection_error_px": 6.103515625e-05,
+        "points": 421499,
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "name": "DSC_0715",
+        "projection_error_px": 6.103515625e-05,
+        "points": 413738,
+        "width": 1600,
+        "height": 1066
+      }
+    ],
+    "total_points": 18595286
+  },
+  "scan": {
+    "Tolerances": [
+      0.01,
+      0.02,
+      0.05,
+      0.1,
+      0.2,
+      0.5
+    ],
+    "Completenesses": [
+      0.059834,
+      0.172882,
+      0.395607,
+      0.553082,
+      0.707878,
+      0.900459
+    ],
+    "Accuracies": [
+      0.0184547,
+      0.0354845,
+      0.0816281,
+      0.145763,
+      0.243676,
+      0.452606
+    ],
+    "F1-scores": [
+      0.0282088,
+      0.0588831,
+      0.135332,
+      0.230721,
+      0.36255,
+      0.602415
+    ]
+  },
+  "rgb": {
+    "ours_7052": {
+      "SSIM": 0.8083202838897705,
+      "PSNR": 20.649858474731445,
+      "LPIPS": 0.38125646114349365
+    }
+  },
+  "limitations": [
+    "One pilot, not a formal 30k result",
+    "One of 38 Delivery training views has no default neighbors",
+    "No parameter tuning based on pilot scores",
+    "Environment inherits gs_env; runtime virtual environment is on temporary storage"
+  ],
+  "history": [
+    "First pilot failed at multiview activation due to float64 intrinsics; fixed and retried",
+    "First export used truncated height; excluded and replaced with rounded 1600x1066 export"
+  ]
+}
